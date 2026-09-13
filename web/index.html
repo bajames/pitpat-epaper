@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PitPat Treadmill Control</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 480px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+  h1 { font-size: 1.25rem; }
+  button {
+    font-size: 1rem;
+    padding: 0.6rem 1rem;
+    margin: 0.25rem;
+    border-radius: 8px;
+    border: 1px solid #888;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  #status { font-weight: bold; }
+  #status.connected { color: #2a7a2a; }
+  #status.disconnected { color: #a33; }
+  .controls, .stats { margin-top: 1.5rem; }
+  .speed-row { display: flex; align-items: center; gap: 0.75rem; }
+  .speed-value { font-size: 1.5rem; min-width: 4.5rem; text-align: center; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 0.35rem 0; }
+  td:first-child { color: #777; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  details { margin-top: 1.5rem; }
+  #rawpacket { font-family: monospace; font-size: 0.8rem; word-break: break-all; }
+</style>
+</head>
+<body>
+  <h1>PitPat Treadmill Control</h1>
+  <p>Status: <span id="status" class="disconnected">disconnected</span></p>
+  <button id="connectBtn">Connect</button>
+  <button id="disconnectBtn" disabled>Disconnect</button>
+
+  <div class="controls">
+    <button id="startBtn" disabled>Start</button>
+    <button id="pauseBtn" disabled>Pause</button>
+    <button id="stopBtn" disabled>Stop</button>
+    <div class="speed-row">
+      <button id="speedDownBtn" disabled>&minus;</button>
+      <span class="speed-value"><span id="speedValue">1.0</span> <span id="speedUnit">kph</span></span>
+      <button id="speedUpBtn" disabled>&plus;</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <table>
+      <tr><td>Speed</td><td><span id="statSpeed">--</span> <span id="statUnit"></span></td></tr>
+      <tr><td>Distance</td><td><span id="statDistance">--</span></td></tr>
+      <tr><td>Duration</td><td><span id="statDuration">--</span></td></tr>
+      <tr><td>Steps</td><td><span id="statSteps">--</span></td></tr>
+      <tr><td>Calories</td><td><span id="statCalories">--</span></td></tr>
+      <tr><td>State</td><td><span id="statState">--</span></td></tr>
+    </table>
+  </div>
+
+  <details>
+    <summary>Debug: last raw notification bytes</summary>
+    <div id="rawpacket">--</div>
+  </details>
+
+  <script type="module">
+    import { Treadmill } from './treadmill.js';
+
+    const treadmill = new Treadmill();
+    let speedUnits = 1000; // protocol units of 0.001; starts at 1.0
+
+    const statusEl = document.getElementById('status');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const speedDownBtn = document.getElementById('speedDownBtn');
+    const speedUpBtn = document.getElementById('speedUpBtn');
+    const speedValueEl = document.getElementById('speedValue');
+    const rawpacketEl = document.getElementById('rawpacket');
+
+    function renderSpeed() {
+      speedValueEl.textContent = (speedUnits / 1000).toFixed(1);
+    }
+
+    function setConnectedUI(connected) {
+      statusEl.textContent = connected ? 'connected' : 'disconnected';
+      statusEl.className = connected ? 'connected' : 'disconnected';
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      [startBtn, pauseBtn, stopBtn, speedDownBtn, speedUpBtn].forEach(
+        (b) => (b.disabled = !connected)
+      );
+    }
+
+    connectBtn.addEventListener('click', async () => {
+      try {
+        await treadmill.connect();
+      } catch (err) {
+        console.error(err);
+        alert('Failed to connect: ' + err.message);
+      }
+    });
+
+    disconnectBtn.addEventListener('click', () => treadmill.disconnect());
+
+    startBtn.addEventListener('click', () => treadmill.start(speedUnits).catch(console.error));
+    pauseBtn.addEventListener('click', () => treadmill.pause().catch(console.error));
+    stopBtn.addEventListener('click', () => treadmill.stop().catch(console.error));
+
+    speedDownBtn.addEventListener('click', () => {
+      speedUnits = Math.max(1000, speedUnits - 100);
+      renderSpeed();
+      treadmill.setSpeed(speedUnits).catch(console.error);
+    });
+    speedUpBtn.addEventListener('click', () => {
+      speedUnits = Math.min(6000, speedUnits + 100);
+      renderSpeed();
+      treadmill.setSpeed(speedUnits).catch(console.error);
+    });
+
+    treadmill.addEventListener('connectionchange', (e) => setConnectedUI(e.detail.connected));
+
+    treadmill.addEventListener('stats', (e) => {
+      const s = e.detail;
+      document.getElementById('statSpeed').textContent = s.speed.toFixed(1);
+      document.getElementById('statUnit').textContent = s.unit;
+      document.getElementById('statDistance').textContent =
+        s.distance.toFixed(2) + ' ' + (s.unit === 'mph' ? 'mi' : 'km');
+      const mins = Math.floor(s.duration / 60);
+      const secs = Math.floor(s.duration % 60);
+      document.getElementById('statDuration').textContent =
+        String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      document.getElementById('statSteps').textContent = s.steps;
+      document.getElementById('statCalories').textContent = s.calories;
+      document.getElementById('statState').textContent = s.state;
+      document.getElementById('speedUnit').textContent = s.unit;
+    });
+
+    treadmill.addEventListener('rawpacket', (e) => {
+      rawpacketEl.textContent = e.detail.hex + (e.detail.short ? ' (short packet, ignored)' : '');
+    });
+
+    renderSpeed();
+
+    if (!navigator.bluetooth) {
+      alert('Web Bluetooth is not available in this browser. Use desktop Chrome or Edge.');
+      connectBtn.disabled = true;
+    }
+  </script>
+</body>
+</html>
