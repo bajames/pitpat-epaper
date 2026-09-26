@@ -1,2 +1,2 @@
-epaper/.pio/
-epaper/.vscode/
+epaper/*/.pio/
+epaper/*/.vscode/

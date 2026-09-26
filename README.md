@@ -32,23 +32,32 @@ Then open `http://localhost:8080` in Chrome. Web Bluetooth requires a secure
 context (`https://` or `localhost`), so it won't work opened directly from a
 `file://` URL.
 
-## `epaper/` — M5Stack PaperColor firmware
+## `epaper/` — standalone e-paper remotes
 
-Standalone firmware for an [M5Stack
-PaperColor](https://docs.m5stack.com/en/core/PaperColor) (ESP32-S3 + 4"
-color e-paper) that turns it into a dedicated physical remote — no phone,
-laptop, or browser needed once it's flashed.
+Firmware that turns an ESP32 e-paper board into a dedicated physical
+remote — no phone, laptop, or browser needed once it's flashed. Two boards
+are supported so far, each its own PlatformIO project sharing the same
+`TreadmillBLE` protocol implementation:
+
+| | `epaper/papercolor/` | `epaper/crowpanel-579/` |
+|---|---|---|
+| Board | [M5Stack PaperColor](https://docs.m5stack.com/en/core/PaperColor) | [Elecrow CrowPanel ESP32 E-Paper HMI 5.79"](https://github.com/Elecrow-RD/CrowPanel-ESP32-5.79-E-paper-HMI-Display-with-272-792) |
+| Display | 4", 600×400, 6-color Spectra | 5.79", 792×272, monochrome |
+| Refresh | slow (up to ~30s full-quality) | fast (~450ms partial) |
+| Input | 3 buttons | Home/Back buttons + rotary knob (rotate + click) |
+| Graphics lib | M5GFX / M5Unified | GxEPD2 |
+
+Both show the same big state icon — an outlined "?" when disconnected, a
+filled square when stopped, a filled triangle plus the current speed when
+going (red/green on the PaperColor's color panel, plain black on the
+CrowPanel's monochrome one) — sized to fill the display, since e-paper
+redraws are deliberately rationed to avoid wearing out the panel or
+draining the battery, especially on the much slower color unit.
 
 ![E-paper display mockup](docs/epaper-mockup.png)
 *(mockup of the display layout — swap in a real photo whenever you have one)*
 
-The screen shows a big state icon — an outlined "?" when disconnected, a
-filled red square when stopped, a filled green triangle plus the current
-speed when going — sized to fill the display, since e-paper refreshes are
-slow (up to ~30s for a full-quality clear) and redraws are deliberately
-rationed to avoid wearing out the panel or draining the battery.
-
-**Controls** (3 physical buttons, no touchscreen):
+**PaperColor controls** (3 physical buttons, no touchscreen):
 
 | Button | Action |
 |---|---|
@@ -56,10 +65,24 @@ rationed to avoid wearing out the panel or draining the battery.
 | **C** | Stop |
 | **A** (hold) | Disconnect |
 
-**Build and flash** with [PlatformIO](https://platformio.org/):
+**CrowPanel controls** (Home/Back buttons + rotary knob):
+
+| Input | Action |
+|---|---|
+| **Home** / **OK** (rotary click) | Connect (if disconnected), otherwise go at the current level |
+| **Back** | Stop |
+| **Next** (rotary clockwise) | Speed up: 0 → 1 → 1.5 → 2 mph |
+| **Prv** (rotary counter-clockwise) | Speed down |
+| **Home** (hold) | Disconnect |
+
+(The CrowPanel has a dedicated speed-down input, unlike the 3-button
+PaperColor, which only cycles upward.)
+
+**Build and flash** with [PlatformIO](https://platformio.org/), from
+whichever board's directory:
 
 ```sh
-cd epaper
+cd epaper/papercolor        # or epaper/crowpanel-579
 pio run -t upload
 pio device monitor    # debug logging, including a raw-speed test console
 ```
