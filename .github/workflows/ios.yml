@@ -1,0 +1,115 @@
+# Goes in the repo at .github/workflows/ios.yml, with the app in ios/.
+#
+# Every push that touches ios/ compiles the app on a GitHub macOS runner, without signing.
+# To send a build to TestFlight: Actions -> iOS app -> Run workflow -> tick "Upload to TestFlight".
+# That needs these repository settings (Settings -> Secrets and variables -> Actions):
+#   Variables: APPLE_TEAM_ID  (10 characters, from developer.apple.com -> Membership)
+#              BUNDLE_PREFIX  (e.g. com.yourname.pitpatremote, the same ID as the app record in App Store Connect)
+#   Secrets:   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file's text)
+#              from App Store Connect -> Users and Access -> Integrations -> App Store Connect API,
+#              a Team key with the Admin role, so Xcode can create the signing certificate and profiles itself.
+name: iOS app
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload to TestFlight
+        type: boolean
+        default: false
+
+jobs:
+  compile:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        run: xcodegen
+      - name: Build without signing
+        run: |
+          xcodebuild -version
+          set +e
+          xcodebuild -project PitPatRemote.xcodeproj -scheme PitPatRemote \
+            -destination 'generic/platform=iOS' -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          status=$?
+          grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -200
+          exit $status
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/build.log
+
+  testflight:
+    needs: compile
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      BUNDLE_PREFIX: ${{ vars.BUNDLE_PREFIX }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        run: xcodegen
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$HOME/private_keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$HOME/private_keys/AuthKey_$ASC_KEY_ID.p8"
+      - name: Archive
+        run: |
+          set +e
+          xcodebuild -project PitPatRemote.xcodeproj -scheme PitPatRemote -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/PitPat.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" BUNDLE_PREFIX="$BUNDLE_PREFIX" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive > archive.log 2>&1
+          status=$?
+          grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" archive.log | sort -u | head -200
+          exit $status
+      - name: Upload to TestFlight
+        run: |
+          cat > ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/PitPat.xcarchive \
+            -exportOptionsPlist ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-log
+          path: ios/archive.log
