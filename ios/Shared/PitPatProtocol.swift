@@ -22,6 +22,11 @@ enum PitPat {
     /// start at 2.0 mph first, then throttle down (see the repo's README).
     static let kickstartUnits: UInt16 = 3219
 
+    /// Rounds to 0.1 mph and keeps the speed within the app's limits.
+    static func clamp(mph: Double) -> Double {
+        min(max((mph * 10).rounded() / 10, minMph), maxMph)
+    }
+
     /// The outgoing speed is in kph x 1000, even on mph treadmills.
     static func units(mph: Double) -> UInt16 {
         UInt16((mph * 1.60934 * 1000).rounded())

@@ -87,6 +87,13 @@ pio run -t upload
 pio device monitor    # debug logging, including a raw-speed test console
 ```
 
+## `ios/` — iPhone app
+
+A native iPhone app with a Home Screen widget, Control Center / Lock Screen
+controls and Siri shortcuts. It's built from the specification in
+[`ios/spec/`](ios/spec/); see [`ios/README.md`](ios/README.md) to build it or
+install it through TestFlight.
+
 ## Protocol
 
 Both apps target the same GATT service:

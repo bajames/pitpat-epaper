@@ -61,11 +61,23 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).widget
+  PitPatTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - Shared/PitPatProtocol.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).tests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   PitPatRemote:
     build:
       targets:
         PitPatRemote: all
         PitPatWidget: all
+    test:
+      targets: [PitPatTests]
     archive:
       config: Release

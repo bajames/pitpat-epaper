@@ -6,6 +6,8 @@ An iPhone app that controls a PitPat (Superun/Deerrun) walking treadmill directl
 - **Control Center / Lock Screen / Action button controls**: a Walk toggle, Faster and Slower.
 - **Siri and Shortcuts**: "Start my walk with PitPat", "Stop my walk with PitPat", and a Set Speed action.
 
+The app is specified in [`spec/`](spec/): [requirements](spec/requirements.md), [implementation](spec/implementation.md) and [verification](spec/verification.md). The code is produced from the spec, so change the spec first.
+
 The Bluetooth protocol comes from [bajames/pitpat-epaper](https://github.com/bajames/pitpat-epaper), which builds on KeiranY/PitPat-WebBT. It includes the same workarounds: a 1-second heartbeat, a 2.0 mph kickstart for low starting speeds, and resending a speed command until the treadmill's echo confirms it.
 
 ## How the widget controls work
@@ -56,6 +58,6 @@ In `Shared/PitPatProtocol.swift`: `minMph`, `maxMph` (3.8 by default; change it 
 
 ## Known limits
 
-- Not compiled or tested yet: it was written without a Mac. Expect possible small compile fixes on the first build.
+- Not tested on a treadmill yet: see the status table in `spec/verification.md`.
 - If you force-quit the PitPat Remote app from the app switcher, iOS won't relaunch it in the background for Bluetooth. Widget taps still launch it through the intents, but the first tap takes a few seconds to connect.
 - The speed the treadmill reports is an echo of the last command, not a real belt reading (see the original repo's notes).

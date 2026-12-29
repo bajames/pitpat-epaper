@@ -1,4 +1,4 @@
-# Goes in the repo at .github/workflows/ios.yml, with the app in ios/.
+# iOS app CI. See ios/spec/implementation.md (I-10) and ios/spec/verification.md.
 #
 # Every push that touches ios/ compiles the app on a GitHub macOS runner, without signing.
 # To send a build to TestFlight: Actions -> iOS app -> Run workflow -> tick "Upload to TestFlight".
@@ -44,12 +44,23 @@ jobs:
           status=$?
           grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -200
           exit $status
-      - name: Keep the build log
+      - name: Run the protocol tests on a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          set +e
+          xcodebuild -project PitPatRemote.xcodeproj -scheme PitPatRemote \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO test > test.log 2>&1
+          status=$?
+          grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|Executed" test.log | sort -u | head -200
+          exit $status
+      - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
-          path: ios/build.log
+          name: build-logs
+          path: |
+            ios/build.log
+            ios/test.log
 
   testflight:
     needs: compile

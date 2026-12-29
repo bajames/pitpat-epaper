@@ -53,7 +53,7 @@ final class TreadmillManager: NSObject, ObservableObject {
 
     func startWalk(mph: Double? = nil) async throws {
         try await ensureConnected()
-        let target = Self.clamp(mph ?? targetMph)
+        let target = PitPat.clamp(mph: mph ?? targetMph)
         setTarget(target)
         let units = PitPat.units(mph: target)
         if units < PitPat.kickstartUnits && !isWalking {
@@ -80,7 +80,7 @@ final class TreadmillManager: NSObject, ObservableObject {
 
     /// Changes the belt's speed if it's moving; otherwise sets the speed for the next start.
     func setSpeed(mph: Double) async throws {
-        setTarget(Self.clamp(mph))
+        setTarget(PitPat.clamp(mph: mph))
         try await ensureConnected()
         _ = await wait(seconds: 1.5) { self.stats.received }
         if isWalking { try await sendVerified(PitPat.units(mph: targetMph)) }
@@ -212,9 +212,6 @@ final class TreadmillManager: NSObject, ObservableObject {
         lastPublished = snap
     }
 
-    static func clamp(_ mph: Double) -> Double {
-        min(max((mph * 10).rounded() / 10, PitPat.minMph), PitPat.maxMph)
-    }
 }
 
 // MARK: - CoreBluetooth delegates (delivered on the main queue)
