@@ -77,5 +77,5 @@ Update this table whenever checks are run. Use the date, the commit, and the res
 
 | Date | Commit | Checks | Result |
 |------|--------|--------|--------|
-| 2026-12-29 | (first push) | Build, V-1..V-8 | Pending: first CI run |
+| 2026-12-29 | 108ec83 | Build, V-1..V-8 (CI run 52640717806, Xcode on macos-15) | Passed: build with no warnings, 8/8 tests |
 | | | M-1..M-16 | Not run yet: needs the developer account and a TestFlight build |
