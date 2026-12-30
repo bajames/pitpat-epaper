@@ -87,12 +87,12 @@ pio run -t upload
 pio device monitor    # debug logging, including a raw-speed test console
 ```
 
-## `ios/` — iPhone app
+## iPhone app
 
-A native iPhone app with a Home Screen widget, Control Center / Lock Screen
-controls and Siri shortcuts. It's built from the specification in
-[`ios/spec/`](ios/spec/); see [`ios/README.md`](ios/README.md) to build it or
-install it through TestFlight.
+The native iPhone app (Home Screen widget, Control Center / Lock Screen
+controls, Siri shortcuts) now lives in its own repository,
+[bajames/walking-man](https://github.com/bajames/walking-man), as
+**Walking Man**. It uses the same protocol as below.
 
 ## Protocol
 
