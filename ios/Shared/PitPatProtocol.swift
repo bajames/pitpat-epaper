@@ -49,19 +49,19 @@ enum PitPat {
     enum RunState: String, Codable { case stopped, starting, running, paused }
 
     struct Stats {
-        var speed = 0.0           // in the reported unit
-        var rawSpeed: UInt16 = 0  // echo of the last commanded speed, not a real tachometer
+        var speed = 0.0           // km/h, whatever the unit flag says (spec I-2)
+        var rawSpeed: UInt16 = 0  // echo of the last commanded speed in km/h x 1000, not a real tachometer
         var distance = 0.0        // miles or km, per `mph`
         var steps = 0
         var calories = 0
         var duration = 0          // seconds
         var state = RunState.stopped
-        var mph = true
+        var mph = true            // the treadmill's display unit; applies to distance
         var received = false
 
-        var speedMph: Double { mph ? speed : speed / 1.60934 }
-        /// The echo converted back to the kph units used by commands.
-        var commandedKphUnits: Int { mph ? Int((Double(rawSpeed) * 1.60934).rounded()) : Int(rawSpeed) }
+        var speedMph: Double { speed / 1.60934 }
+        /// The echo is already in the kph units used by commands.
+        var commandedKphUnits: Int { Int(rawSpeed) }
     }
 
     static func parse(_ data: Data) -> Stats? {
