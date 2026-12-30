@@ -1,0 +1,6 @@
+*.xcodeproj/
+build/
+build.log
+archive.log
+ExportOptions.plist
+test.log
