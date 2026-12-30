@@ -17,7 +17,7 @@ CI (`.github/workflows/ios.yml`, implementation I-10) must pass before a change 
 | V-2 | `testKickstartPacket` | 2.0 mph → 3219 units (the kickstart); packet `…0C 93…04…8C 43` | R-3 |
 | V-3 | `testStopPacket` | stop packet: all zero but `6A 17`, checksum `17`, `43` | R-4 |
 | V-4 | `testHeartbeat` | `6A 05 FD F8 43` | R-11 |
-| V-5 | `testParseRunningMph` | a 27-byte notification parses to 1.0 mph, 0.845 mi, 2140 steps, 85 cal, 1860 s, running, echo 1609 units | R-6, R-7 |
+| V-5 | `testParseRunningMph` | a 27-byte notification with speed 1609 (km/h × 1000) and the mph flag parses to 1.0 mph, echo 1609 units, 0.845 mi, 2140 steps, 85 cal, 1860 s, running | R-6, R-7 |
 | V-6 | `testParseStates` | flags 0/8/16/24 → stopped/running/paused/starting; no 0x80 bit → km/h | R-7 |
 | V-7 | `testShortNotificationIsIgnored` | 26 bytes → ignored | R-7 |
 | V-8 | `testClamp` | 0.2 → 0.6, 9 → 3.8, 1.04 → 1.0, 1.26 → 1.3 | R-5 |
@@ -32,6 +32,7 @@ Before each manual run, force-quit the official PitPat app, and switch the tread
 | M-2 | Force-quit the app, open it again | Connects without scanning (no "Looking for treadmill…") | R-1 |
 | M-3 | Set 1.0 mph while stopped, then Start | Belt starts briskly, then settles at a real ~1.0 mph (not stuck at ~0.6) | R-3, R-5 |
 | M-4 | While walking, tap Faster 3 times, then Slower once | Belt ends 0.4 mph faster; the number on screen matches | R-5, R-6 |
+| M-17 | Walk at 1.0, 2.0 and 3.0 mph (set in the app); compare the app, the widget and the treadmill's display | All three agree within 0.1 mph at each speed | R-7 |
 | M-5 | Stop | Belt stops; status Connected · Stopped | R-4 |
 | M-6 | Kill the app, relaunch, look at the speed | The last target speed is shown | R-5 |
 | M-7 | Watch stats while walking for 2 minutes | Time, distance, steps and calories increase; the units match the treadmill | R-7 |
@@ -57,7 +58,7 @@ R-24 (reproducible) is checked by review: a change to the code without a matchin
 | R-4 | V-3, M-5 |
 | R-5 | V-1, V-8, M-3, M-4, M-6 |
 | R-6 | V-5, M-4 |
-| R-7 | V-5, V-6, V-7, M-7 |
+| R-7 | V-5, V-6, V-7, M-7, M-17 |
 | R-8 | M-8 |
 | R-9 | M-9 |
 | R-10 | M-10 |
@@ -78,4 +79,5 @@ Update this table whenever checks are run. Use the date, the commit, and the res
 | Date | Commit | Checks | Result |
 |------|--------|--------|--------|
 | 2026-12-29 | 108ec83 | Build, V-1..V-8 (CI run 52640717806, Xcode on macos-15) | Passed: build with no warnings, 8/8 tests |
+| 2026-12-30 | af98bb7 | Owner's walk on the treadmill (M-4, display part) | **Failed**: app showed 1.6 / 1.9 / 2.2 mph, treadmill 1.0 / 1.2 / 1.4 mph. Cause: the speed echo is km/h, read as mph (I-2). Fixed in the next commit; recheck with M-17. |
 | | | M-1..M-16 | Not run yet: needs the developer account and a TestFlight build |

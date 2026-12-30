@@ -33,14 +33,15 @@ final class PitPatProtocolTests: XCTestCase {
     // V5
     func testParseRunningMph() throws {
         var b = [UInt8](repeating: 0, count: 27)
-        b[3] = 0x03; b[4] = 0xe8                                   // speed 1000 -> 1.0
+        b[3] = 0x06; b[4] = 0x49                                   // speed 1609 km/h x 1000 -> 1.0 mph
         b[7] = 0; b[8] = 0; b[9] = 0x03; b[10] = 0x4d             // distance 845 -> 0.845
         b[14] = 0; b[15] = 0; b[16] = 0x08; b[17] = 0x5c          // steps 2140
         b[18] = 0x00; b[19] = 0x55                                 // calories 85
         b[20] = 0x00; b[21] = 0x1c; b[22] = 0x61; b[23] = 0xa0   // duration 1,860,000 ms -> 1860 s
         b[26] = 0x80 | 8                                           // mph, running
         let s = try XCTUnwrap(PitPat.parse(Data(b)))
-        XCTAssertEqual(s.speed, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(s.speed, 1.609, accuracy: 0.0001)
+        XCTAssertEqual(s.speedMph, 1.0, accuracy: 0.001)
         XCTAssertEqual(s.distance, 0.845, accuracy: 0.0001)
         XCTAssertEqual(s.steps, 2140)
         XCTAssertEqual(s.calories, 85)

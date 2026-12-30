@@ -56,14 +56,16 @@ Stop is sent with speed 0. mph → units: `round(mph × 1.60934 × 1000)`.
 
 | Bytes | Field |
 |-------|-------|
-| 3–4 | speed × 1000, in the reported unit. An echo of the last command, not a belt measurement. |
+| 3–4 | speed in **km/h × 1000, whatever the unit flag says**. An echo of the last command, not a belt measurement. |
 | 7–10 | distance × 1000, in miles or km |
 | 14–17 | steps |
 | 18–19 | calories |
 | 20–23 | elapsed time in ms (stored as whole seconds) |
 | 26 | flags: bit `0x80` set = mph units; `flags & 24`: 24 starting, 8 running, 16 paused, otherwise stopped |
 
-The echo converted back to command units: `mph ? round(raw × 1.60934) : raw`.
+The echo is already in command units, so it is compared with the command directly. Speed for display: `raw / 1000 / 1.60934` mph.
+
+History: the repo README says this field is in mph, and an earlier version of the app read it that way. On the owner's treadmill the app then showed 1.6 / 1.9 / 2.2 "mph" while the treadmill showed 1.0 / 1.2 / 1.4 mph (ratio 1.609), and the e-paper firmware's direct comparison of the echo with km/h units is confirmed on hardware. Both show the field is km/h.
 
 ## I-3 Constants
 
@@ -115,7 +117,7 @@ wake the app).
 - `startWalk(mph?)`: connect; target = clamp(mph ?? target), saved; if target units < 3219 and not already walking,
   send start at 3219 and wait 800 ms; then *verified send* of the target.
 - *Verified send*: up to 4 times: send start with the units, wait 800 ms, stop if |echo − units| ≤ 60.
-  (This differs from the e-paper firmware, which compares the raw mph echo with km/h units.)
+  (The same comparison as the e-paper firmware.)
 - `stopWalk()`: connect; send stop.
 - `toggleWalk()`: connect; wait ≤ 1.5 s for the first stats; stop if walking, else start.
 - `setSpeed(mph)`: target = clamp(mph), saved; connect; wait ≤ 1.5 s for stats; if walking, verified send.
@@ -137,7 +139,7 @@ App Group `group.<BUNDLE_PREFIX>`, named in each target's Info.plist key `AppGro
 
 The manager saves the snapshot on every notification and state change. It reloads all widget timelines and all
 controls when forced, when connected/state/target changed since the last save, or when 60 s have passed since the
-last reload. `speedMph` is converted from km/h when the treadmill reports km/h.
+last reload. `speedMph` is always the km/h echo divided by 1.60934 (I-2).
 
 ## I-6 App screen [R-7, R-13, R-22]
 

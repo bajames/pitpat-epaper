@@ -28,7 +28,7 @@ Home Screen, Control Center or Lock Screen, without opening the app.
 | R-4 | **Stop the walk.** |
 | R-5 | **Change speed** in steps of 0.2 mph, within 0.6–3.8 mph, rounded to 0.1 mph. While walking the belt changes speed; while stopped the change sets the speed for the next start. The target speed is remembered across launches. |
 | R-6 | **Make speed changes stick.** If the treadmill ignores a speed command, the app retries until the treadmill confirms it (up to 4 attempts). |
-| R-7 | **Show live stats** in the app: state (Not connected / Looking / Connecting / Stopped / Starting / Walking / Paused), speed in mph, elapsed time, distance (in the unit the treadmill reports), steps, calories. |
+| R-7 | **Show live stats** in the app: state (Not connected / Looking / Connecting / Stopped / Starting / Walking / Paused), speed in mph, elapsed time, distance (in the unit the treadmill reports), steps, calories. The speed shown must match the treadmill's own display within 0.1 mph. |
 | R-8 | **Home Screen widget**, small and medium sizes: state, speed (current speed while walking, else the target), and three buttons: Slower, Start/Stop, Faster. Medium also shows elapsed time (live while walking), distance and steps. Buttons work without opening the app. |
 | R-9 | **System controls** (iOS 18): a Walk on/off toggle, a Faster button and a Slower button, usable in Control Center, as Lock Screen buttons and on the Action button. They work without opening the app. |
 | R-10 | **Siri and Shortcuts:** "Start my walk with PitPat", "Stop my walk with PitPat", plus Shortcuts actions for start, stop, start-or-stop, change speed by an amount, and set speed. |
