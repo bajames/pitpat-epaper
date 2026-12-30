@@ -5,14 +5,18 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 28) {
+            VStack(spacing: 20) {
                 Label(status, systemImage: t.isReady ? "dot.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(t.isReady ? Color.green : Color.secondary)
 
+                WalkerView(mode: walkerMode)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 150)
+
                 VStack(spacing: 2) {
                     Text(String(format: "%.1f", t.isWalking ? t.stats.speedMph : t.targetMph))
-                        .font(.system(size: 88, weight: .bold, design: .rounded))
+                        .font(.system(size: 72, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text(t.isWalking ? "mph" : "mph when you start")
@@ -79,6 +83,15 @@ struct ContentView: View {
             case .paused: return "Paused"
             case .stopped: return "Connected · Stopped"
             }
+        }
+    }
+
+    private var walkerMode: WalkerView.Mode {
+        guard t.isReady else { return .disconnected }
+        switch t.stats.state {
+        case .running, .starting: return .moving(mph: max(t.stats.speedMph, PitPat.minMph))
+        case .paused: return .paused
+        case .stopped: return .waiting
         }
     }
 

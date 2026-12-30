@@ -35,6 +35,7 @@ Home Screen, Control Center or Lock Screen, without opening the app.
 | R-11 | **Background operation.** The connection stays up while walking with the app in the background or the phone locked. A widget, control or Siri action works even if the app isn't running (iOS starts it in the background). |
 | R-12 | **Errors** are shown in plain words: Bluetooth off or not allowed; treadmill not found (with the hint that the PitPat app may hold the connection); treadmill not answering. |
 | R-13 | **Manage the connection** from the app: Connect, Disconnect, and Forget Treadmill (clears the remembered treadmill so the next connect scans again). |
+| R-14 | **Animated walker.** The app shows a small animated figure on a treadmill belt that shows the state at a glance: greyed out and still when not connected; standing and impatiently tapping a foot when stopped; standing still when paused; walking while the belt moves, with faster steps as the speed rises, changing smoothly into a jog near the top speed. The belt moves with the speed. With Reduce Motion on, the figure shows a still pose for the state. VoiceOver describes the state. |
 
 ## Non-functional requirements
 

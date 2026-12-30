@@ -11,6 +11,8 @@ ios/
   App/                        App target only
     PitPatRemoteApp.swift     @main App + AppShortcutsProvider (I-7)
     ContentView.swift         The app's single screen (I-6)
+    WalkerPose.swift          Pure pose math for the animated walker (I-12)
+    WalkerView.swift          Draws and animates the walker (I-12)
     Assets.xcassets/          AppIcon (I-11)
   Shared/                     Compiled into BOTH the app and the widget extension
     PitPatProtocol.swift      Protocol constants, packet builder, parser, clamp (I-2, I-3)
@@ -21,6 +23,7 @@ ios/
     PitPatWidgets.swift       WidgetBundle: Home Screen widget + 3 controls (I-8)
   Tests/
     PitPatProtocolTests.swift Unit tests V-1..V-8 (verification.md)
+    WalkerPoseTests.swift     Unit tests V-9..V-11
   tools/make_icon.py          Generates the app icon (I-11)
   spec/                       This specification
 .github/workflows/ios.yml     CI (I-10)
@@ -145,7 +148,8 @@ last reload. `speedMph` is always the km/h echo divided by 1.60934 (I-2).
 
 One `NavigationStack` titled "PitPat":
 - Status line with an icon, green when connected: the R-7 state words ("Connected · Stopped" when stopped).
-- Speed in 88 pt bold rounded digits: current speed while walking, else the target; caption "mph" or
+- The animated walker (I-12), 150 pt tall, full width.
+- Speed in 72 pt bold rounded digits: current speed while walking, else the target; caption "mph" or
   "mph when you start".
 - Row: Slower (64 pt circle, "minus"), Start/Stop (96 pt circle, green "play.fill" / red "stop.fill"),
   Faster ("plus"). Each has an accessibility label.
@@ -196,7 +200,7 @@ app in the background if needed, never in the widget extension. `perform()` is `
 |--------|------|---------|-----------|
 | PitPatRemote | application | App, Shared | `$(BUNDLE_PREFIX)` |
 | PitPatWidget | app-extension (`com.apple.widgetkit-extension`) | Widget, Shared | `$(BUNDLE_PREFIX).widget` |
-| PitPatTests | bundle.unit-test (no host app, generated Info.plist) | Tests, Shared/PitPatProtocol.swift | `$(BUNDLE_PREFIX).tests` |
+| PitPatTests | bundle.unit-test (no host app, generated Info.plist) | Tests, Shared/PitPatProtocol.swift, App/WalkerPose.swift | `$(BUNDLE_PREFIX).tests` |
 
 App Info.plist: display name "PitPat"; `UILaunchScreen` {}; `NSBluetoothAlwaysUsageDescription` "PitPat connects to
 your treadmill over Bluetooth to start, stop and change its speed."; `UIBackgroundModes` [bluetooth-central];
@@ -225,6 +229,43 @@ boolean input "Upload to TestFlight".
 play triangle (400,230)–(400,590)–(700,410); a teal `#2EC4B6` rounded belt (150,690)–(874,790), radius 50, with navy
 slats 14 px wide from x = 230 to 820 every 90 px, each from (x,712) to (x−30,768). Saved as
 `App/Assets.xcassets/AppIcon.appiconset/icon-1024.png`, a single universal iOS 1024 × 1024 entry.
+
+## I-12 Animated walker [R-14, R-22]
+
+**Pose math** (`WalkerPose.swift`, pure, no UI): a side-view stick figure facing right, in figure units, with the
+belt surface at y = 0 and y pointing down. Segment lengths: thigh 2.4, shin 2.4, foot 0.8, torso 3.0, neck to head
+centre 1.5, head radius 0.9, upper arm 1.8, forearm 1.7. A pose is the hip, shoulder, head centre, and for each side
+(0 = near, 1 = far) knee, ankle, toe, elbow and hand.
+
+Modes:
+- **Standing** (`tap` = 0…1): thighs at +0.1 (near) / −0.1 (far) rad, knees straight, no lean. Near arm at −0.6 rad
+  with the elbow bent 1.9 rad (hand on hip, looking impatient); far arm at 0.08 rad, elbow 0.1. Feet flat. The tap
+  lifts the near toe by rotating the foot up around the ankle by 0.7 × tap rad; ankles stay on the belt.
+- **Moving** (`mph`, `phase` in radians): gait blend `r = clamp((mph − 2.6) / 0.8, 0, 1)` (0 = walk, 1 = jog).
+  Parameters, linear in r from walk to jog: thigh swing (16° + 4° × min(mph, 2.6))→40° (longer strides as the
+  walk speeds up), knee bend 35°→95°, forward lean 3°→12°,
+  arm swing 20°→35°, elbow bend 15°→85°, airborne lift 0→0.6.
+  For side s, `ps = phase + s·π`; thigh angle `θ = swing·sin(ps)` (from vertical, forward positive); knee bend
+  `k = bend·max(0, cos(ps))`; knee = hip + thigh·(sin θ, cos θ); ankle = knee + shin·(sin(θ−k), cos(θ−k));
+  toe = ankle + (0.8, 0). The hip's height puts the lower ankle on the belt (y = 0), then rises by
+  `lift·max(0, sin 2·phase)` (both feet off the belt while jogging). Shoulder = hip + 3.0 in the lean direction;
+  head = shoulder + 1.5 the same way. Arm s swings opposite its leg: `α = −armSwing·sin(ps)`;
+  elbow = shoulder + 1.8·(sin α, cos α); hand = elbow + 1.7·(sin(α+elbowBend), cos(α+elbowBend)).
+
+**Drawing and animation** (`WalkerView.swift`): a `TimelineView(.animation)` around a `Canvas`. The figure is scaled so
+10.5 units fill the height above the belt and is centred horizontally; lines 0.35 units wide with round caps and
+joins, head stroked. Below the feet, a belt: a capsule outline 0.6 units tall, 70 % of the width, with vertical slats
+every 1.6 units that scroll left at `1.4 × mph` units per second while moving (still otherwise).
+The walk phase advances by `2π × cadence × Δt` each frame (Δt capped at 0.1 s, so speed changes don't jump), with
+cadence `0.55 + 0.35 × mph + 0.25 × r` cycles per second. The tap runs at 2 taps per second:
+`tap = max(0, sin(2π × 2 × t))`.
+
+State → look: not connected → standing, no tap, secondary colour, frozen. Connected and stopped → standing with tap,
+primary colour. Paused → standing, no tap. Starting or running → moving at `max(speedMph, 0.6)`, primary colour.
+The timeline is paused whenever nothing moves. With Reduce Motion: no animation; moving shows the pose at
+phase π/2, standing shows tap 0. Accessibility: one element with the label "Walker" and a value of
+"not connected", "tapping a foot, waiting to start", "paused", "walking at X mph" or "jogging at X mph"
+(jogging when r ≥ 0.5; X to one decimal).
 
 ## Regenerating the app from this spec
 

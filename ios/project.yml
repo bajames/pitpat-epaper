@@ -67,6 +67,7 @@ targets:
     sources:
       - Tests
       - Shared/PitPatProtocol.swift
+      - App/WalkerPose.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).tests

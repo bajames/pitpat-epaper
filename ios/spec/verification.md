@@ -8,7 +8,7 @@ Automated checks (V-n) run in CI on every change to `ios/`. Manual checks (M-n) 
 CI (`.github/workflows/ios.yml`, implementation I-10) must pass before a change is merged:
 
 - **Build**: the app and widget compile for iOS with no errors.
-- **Unit tests**: `ios/Tests/PitPatProtocolTests.swift` on an iPhone simulator. Expected bytes were computed from the
+- **Unit tests**: `ios/Tests/PitPatProtocolTests.swift` and `ios/Tests/WalkerPoseTests.swift` on an iPhone simulator. Expected protocol bytes were computed from the
   reference implementation `web/treadmill.js` (`_makePacket`).
 
 | ID | Test | Checks | Covers |
@@ -21,6 +21,9 @@ CI (`.github/workflows/ios.yml`, implementation I-10) must pass before a change 
 | V-6 | `testParseStates` | flags 0/8/16/24 → stopped/running/paused/starting; no 0x80 bit → km/h | R-7 |
 | V-7 | `testShortNotificationIsIgnored` | 26 bytes → ignored | R-7 |
 | V-8 | `testClamp` | 0.2 → 0.6, 9 → 3.8, 1.04 → 1.0, 1.26 → 1.3 | R-5 |
+| V-9 | `testWalkKeepsAFootOnTheBelt` | at 1.0 and 2.0 mph, over a full cycle, the lower ankle is always on the belt (y = 0 within 0.001) | R-14 |
+| V-10 | `testJogHasAirborneMoments` | at 3.8 mph some phase has both ankles at least 0.3 units above the belt; at 1.0 mph none does | R-14 |
+| V-11 | `testFootTapLiftsOnlyTheToe` | standing: both ankles on the belt; tap 1 raises the near toe above the belt, tap 0 keeps both toes on it | R-14 |
 
 ## Manual checks
 
@@ -33,6 +36,7 @@ Before each manual run, force-quit the official PitPat app, and switch the tread
 | M-3 | Set 1.0 mph while stopped, then Start | Belt starts briskly, then settles at a real ~1.0 mph (not stuck at ~0.6) | R-3, R-5 |
 | M-4 | While walking, tap Faster 3 times, then Slower once | Belt ends 0.4 mph faster; the number on screen matches | R-5, R-6 |
 | M-17 | Walk at 1.0, 2.0 and 3.0 mph (set in the app); compare the app, the widget and the treadmill's display | All three agree within 0.1 mph at each speed | R-7 |
+| M-18 | Watch the walker: not connected; connected and stopped; walking at 1.0, 2.0 and 3.0 mph; at 3.8 mph; then Stop. Repeat with Reduce Motion on, and with VoiceOver | Grey and still; tapping a foot; steps get faster with speed and smoothly become a jog near the top; belt moves only while walking; no jumps when the speed changes; still poses with Reduce Motion; VoiceOver reads the state and speed | R-14, R-22 |
 | M-5 | Stop | Belt stops; status Connected · Stopped | R-4 |
 | M-6 | Kill the app, relaunch, look at the speed | The last target speed is shown | R-5 |
 | M-7 | Watch stats while walking for 2 minutes | Time, distance, steps and calories increase; the units match the treadmill | R-7 |
@@ -65,9 +69,10 @@ R-24 (reproducible) is checked by review: a change to the code without a matchin
 | R-11 | V-4, M-8, M-9, M-11 |
 | R-12 | M-12 |
 | R-13 | M-13 |
+| R-14 | V-9, V-10, V-11, M-18 |
 | R-20 | M-15 (plus the iOS 18 deployment target, I-9) |
 | R-21 | M-1 (only Bluetooth is asked for), review of I-9 |
-| R-22 | M-14 |
+| R-22 | M-14, M-18 |
 | R-23 | CI, M-16 |
 | R-24 | Review |
 | R-25 | M-16 |
